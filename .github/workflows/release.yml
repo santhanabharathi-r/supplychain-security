@@ -115,6 +115,13 @@ jobs:
           persist-credentials: false
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - uses: slsa-framework/slsa-verifier/actions/installer@ea584f4502babc6f60d9bc799dbbb13c1caa9ee6 # v2.7.1
+      - name: Install Grype (for the vulnerability gate in verify.sh)
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+      - name: Put Grype on PATH
+        env:
+          GRYPE_CMD: ${{ steps.grype.outputs.cmd }}
+        run: dirname "${GRYPE_CMD}" >> "$GITHUB_PATH"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}

@@ -15,6 +15,12 @@ set -euo pipefail
 die() { printf 'VERIFY FAILED: %s\n' "$*" >&2; exit 1; }
 step() { printf '\n--- %s\n' "$*"; }
 
+# A missing tool must never be reported as a security finding.
+for t in cosign grype jq base64; do
+  command -v "$t" >/dev/null 2>&1 || die "required tool not installed: $t (this is a setup error, not a finding)"
+done
+[ "${MODE:-}" = keyless ] && { command -v slsa-verifier >/dev/null 2>&1 || die "required tool not installed: slsa-verifier (setup error, not a finding)"; }
+
 : "${IMAGE:?IMAGE is required}"
 : "${DIGEST:?DIGEST is required}"
 : "${MODE:?MODE (keyless|key) is required}"
