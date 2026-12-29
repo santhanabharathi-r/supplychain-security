@@ -126,7 +126,7 @@ uses that to run the verification again inside the cluster, so even someone with
 | Sign + attest | Cosign | Identity-bound signature and SBOM attestation |
 | Provenance | `slsa-github-generator` | Isolated, signed record of how it was built |
 | Verify | `scripts/verify.sh` in a separate read-only job | Signature, SBOM, provenance and scan re-checked before promotion |
-| Promote | `imagetools` | Version tag added only after verification passes |
+| Promote | `scripts/tag-digest.sh` | Version tag added to the verified manifest, unchanged, only after verification passes |
 | Admit | Kyverno `ImageValidatingPolicy` + allow-list | Cluster re-verifies; denies tags, unsigned, wrong source, foreign images |
 | Run | Pod Security `restricted`, read-only FS, default-deny NetworkPolicy | Limits damage if something still goes wrong |
 
@@ -236,6 +236,21 @@ your system trust store). `make lab-down` removes exactly those.
    the digest from the build metadata file, which is also more reliable.
 8. **Deprecated policy API.** Kyverno 1.20 deprecates `ClusterPolicy`. *Fix:*
    wrote the policies as `ImageValidatingPolicy` and `ValidatingPolicy` (CEL).
+9. **The verify job failed on its first real run, and said the wrong thing.**
+   The vulnerability gate in `verify.sh` ran in a job where Grype was never
+   installed, and the script reported "vulnerabilities found" for a missing
+   binary. The release was correctly blocked, but the message was misleading.
+   *Fix:* install Grype in the job, and check for every required tool up front
+   so a setup error is never reported as a security finding.
+10. **The release tag pointed at bytes nobody had signed.** The promote step
+    used `docker buildx imagetools create --tag`, which does not just add a tag:
+    it wraps the image in a new index with a new digest. Signature, SBOM and
+    provenance were all attached to the original digest, so
+    `inventory-api:v0.1.1` resolved to an unsigned wrapper. I found it when the
+    evidence capture ran `cosign verify` against the tag's digest and got "no
+    signatures found". *Fix:* `scripts/tag-digest.sh` copies the exact manifest
+    bytes under the tag, and fails unless the tag resolves to the verified
+    digest.
 
 ## Threat model (summary)
 
