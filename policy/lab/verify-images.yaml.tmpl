@@ -1,0 +1,67 @@
+# LAB policy: trusts a local cosign KEY and the lab registry.
+# Rendered by scripts/render-policies.sh (substitutes __PUBLIC_KEY__).
+# The production equivalent (keyless, GitHub identity) is policy/prod/.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-inventory-image
+spec:
+  validationActions: [Deny]     # use [Audit] first when rolling out to a real cluster
+  failurePolicy: Fail           # fail closed: if verification cannot run, deny
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    # Only namespaces that opt in. System namespaces are never touched.
+    namespaceSelector:
+      matchLabels:
+        supply-chain/verify-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "kind-registry:5000/inventory-api*"
+  attestors:
+    - name: lab_key
+      cosign:
+        key:
+          data: |
+__PUBLIC_KEY__
+        ctlog:
+          insecureIgnoreTlog: true   # lab signatures are not in a transparency log
+          insecureIgnoreSCT: true
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://spdx.dev/Document
+    - name: provenance
+      intoto:
+        type: https://slsa.dev/provenance/v0.2
+  validations:
+    - expression: >-
+        images.containers.map(image,
+          verifyImageSignatures(image, [attestors.lab_key])).all(e, e > 0)
+      message: "image must be signed by the trusted key"
+    - expression: >-
+        images.containers.map(image,
+          verifyAttestationSignatures(image, attestations.sbom, [attestors.lab_key])).all(e, e > 0)
+      message: "image must carry a signed SBOM attestation"
+    - expression: >-
+        images.containers.map(image,
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.lab_key])).all(e, e > 0)
+      message: "image must carry signed provenance"
+    # Presence of provenance is not enough: check WHAT it says. The build must
+    # come from the expected repository and branch.
+    - expression: >-
+        images.containers.map(image,
+          extractPayload(image, attestations.provenance)).all(p,
+            p.predicate.invocation.configSource.uri ==
+              'git+https://github.com/lab-org/supplychain-lab@refs/heads/main')
+      message: "provenance must show a build from the main branch of the trusted repository"
+    - expression: >-
+        images.containers.all(image, image.contains('@sha256:'))
+      message: "images must be referenced by digest, never by tag"

@@ -1,0 +1,83 @@
+# PRODUCTION policy (keyless, GitHub OIDC). Rendered by:
+#   GITHUB_REPO=owner/repo make render-prod
+#
+# STATUS: NOT exercised against a real GitHub-built image in this lab (the lab
+# has no GitHub OIDC). It ships in Audit mode on purpose. Before switching to
+# Deny:
+#   1. Cut a release, then inspect the REAL attestation and confirm the field
+#      paths used in the provenance expression below:
+#        cosign download attestation <image>@<digest> | jq -r .payload | base64 -d | jq .
+#   2. Watch policy reports for a week; fix false denials.
+#   3. Change validationActions to [Deny].
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-inventory-image-prod
+spec:
+  validationActions: [Audit]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        supply-chain/verify-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "__IMAGE_GLOB__"
+  attestors:
+    # Who may SIGN the image and the SBOM: this repo's release workflow, on a
+    # release tag, authenticated by GitHub's OIDC issuer. Pin BOTH fields.
+    - name: release_workflow
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: '^https://github\.com/__GITHUB_REPO_RE__/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
+    # Who may produce PROVENANCE: the isolated SLSA generator workflow at the
+    # exact version pinned in .github/workflows/release.yml. Keep these two in
+    # sync when upgrading the generator.
+    - name: slsa_generator
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: 'https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@refs/tags/v2.1.0'
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://spdx.dev/Document
+    - name: provenance
+      intoto:
+        type: https://slsa.dev/provenance/v0.2
+  validations:
+    - expression: >-
+        images.containers.map(image,
+          verifyImageSignatures(image, [attestors.release_workflow])).all(e, e > 0)
+      message: "image must be signed by this repository's release workflow"
+    - expression: >-
+        images.containers.map(image,
+          verifyAttestationSignatures(image, attestations.sbom, [attestors.release_workflow])).all(e, e > 0)
+      message: "image must carry an SBOM attestation signed by the release workflow"
+    - expression: >-
+        images.containers.map(image,
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.slsa_generator])).all(e, e > 0)
+      message: "image must carry SLSA provenance signed by the trusted generator"
+    # Field paths follow the SLSA v0.2 predicate; CONFIRM against a real
+    # attestation (see header) before enforcing.
+    - expression: >-
+        images.containers.map(image,
+          extractPayload(image, attestations.provenance)).all(p,
+            p.predicate.invocation.configSource.uri.startsWith(
+              'git+https://github.com/__GITHUB_REPO__@refs/tags/v'))
+      message: "provenance must show a build of a release tag from the trusted repository"
+    - expression: >-
+        images.containers.all(image, image.contains('@sha256:'))
+      message: "images must be referenced by digest, never by tag"

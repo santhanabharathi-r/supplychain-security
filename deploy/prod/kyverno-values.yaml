@@ -1,0 +1,39 @@
+# Production settings for the Kyverno admission controller.
+#
+# Why: the image policies fail closed. If the admission controller is down,
+# new pods in protected namespaces cannot be created. Three replicas spread
+# across nodes, with a PodDisruptionBudget, keep verification available during
+# node drains and upgrades.
+#
+#   helm upgrade --install kyverno kyverno/kyverno -n kyverno --create-namespace \
+#     --version 3.10.0 -f deploy/prod/kyverno-values.yaml
+#
+# Pin the chart version you have tested; re-test policies when you change it.
+admissionController:
+  replicas: 3
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: admission-controller
+          app.kubernetes.io/instance: kyverno
+  container:
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+# Background work is leader-elected; two replicas give failover.
+backgroundController:
+  replicas: 2
+reportsController:
+  replicas: 2
+cleanupController:
+  replicas: 2

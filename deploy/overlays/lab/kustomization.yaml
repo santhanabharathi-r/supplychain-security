@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+# The registry host below is the name the cluster (and Kyverno) use to reach
+# the lab registry. scripts/deploy.sh substitutes the real digest for the
+# placeholder; nothing is ever deployed by tag.
+images:
+  - name: ghcr.io/OWNER/inventory-api
+    newName: kind-registry:5000/inventory-api
+    digest: __IMAGE_DIGEST__
+patches:
+  - target: { kind: Deployment, name: inventory-api }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

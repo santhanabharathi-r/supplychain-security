@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: supplychain-lab
+nodes:
+  - role: control-plane
+containerdConfigPatches:
+  # Lets us drop per-registry host configs into /etc/containerd/certs.d
+  # (scripts/lab-up.sh writes them so nodes can pull from the plain-HTTP lab
+  # registry).
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"

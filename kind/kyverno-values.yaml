@@ -1,0 +1,16 @@
+# Lab-only Kyverno settings. Single replica to keep the lab small; production should
+# run the admission controller with >= 3 replicas (see docs/runbook.md).
+admissionController:
+  container:
+    extraEnvVars:
+      # Extra trusted roots, in addition to the system bundle: the lab CA.
+      - name: SSL_CERT_DIR
+        value: /etc/lab-ca:/etc/ssl/certs
+  extraVolumes:
+    - name: lab-ca
+      configMap:
+        name: lab-registry-ca
+  extraVolumeMounts:
+    - name: lab-ca
+      mountPath: /etc/lab-ca
+      readOnly: true

@@ -1,0 +1,36 @@
+# Default deny everything in the namespace, then allow only what is needed.
+# NOTE: enforcement needs a CNI that implements NetworkPolicy. kind's default
+# CNI (kindnet) does in recent versions; verify with your cluster's CNI.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: inventory
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-ingress
+  namespace: inventory
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: inventory-api
+  policyTypes: [Ingress]
+  ingress:
+    # API traffic from within the namespace only; add your ingress controller's
+    # namespace selector here when you expose the service.
+    - from:
+        - podSelector: {}
+      ports:
+        - { port: 8080, protocol: TCP }
+    # Health/metrics from a monitoring namespace (label it accordingly).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { port: 9090, protocol: TCP }

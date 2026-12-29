@@ -1,0 +1,32 @@
+# Companion to verify-images: image verification only applies to images that
+# MATCH its glob; anything else is skipped. This policy closes that gap by
+# denying every image in opted-in namespaces that is not our digest-pinned app.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-sources
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        supply-chain/verify-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          c.image.startsWith('kind-registry:5000/inventory-api@sha256:'))
+      message: "only digest-pinned images from the approved lab registry are allowed in this namespace"

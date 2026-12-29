@@ -1,0 +1,43 @@
+# --- Secrets and generated trust material: never commit these ---
+.lab/
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+cosign.key
+cosign.pub
+.env
+.env.*
+!.env.example
+kubeconfig
+*.kubeconfig
+
+# --- Generated from policy/*/ templates ---
+policy/rendered/
+
+# --- Evidence output stays committed on purpose (docs/evidence/release-*.md) ---
+
+# --- Go build and test output ---
+bin/
+dist/
+*.exe
+*.test
+*.out
+coverage.*
+app/server
+
+# --- Logs and temp files ---
+*.log
+*.tmp
+*.swp
+tmp/
+
+# --- OS and editors ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- Local AI/tooling settings ---
+.claude/

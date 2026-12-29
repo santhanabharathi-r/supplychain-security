@@ -1,0 +1,11 @@
+.git
+.github
+**/*_test.go
+Dockerfile
+.dockerignore
+*.md
+cosign.key
+*.key
+*.pem
+.env*
+bin/

@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-api
+  namespace: inventory
+  labels:
+    app.kubernetes.io/name: inventory-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: inventory-api
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+# Admin port (health, metrics) is a separate Service so it is never exposed
+# through the same path as the API.
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-api-admin
+  namespace: inventory
+  labels:
+    app.kubernetes.io/name: inventory-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: inventory-api
+  ports:
+    - { name: admin, port: 9090, targetPort: admin }

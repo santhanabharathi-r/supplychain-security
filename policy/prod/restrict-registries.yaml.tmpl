@@ -1,0 +1,32 @@
+# PRODUCTION companion: image verification only covers images matching its
+# glob, so this denies everything else in opted-in namespaces. Add your own
+# approved third-party images (sidecars, etc.) to the list deliberately, each
+# with its own verification policy.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-sources-prod
+spec:
+  validationActions: [Audit]   # flip to [Deny] together with verify-inventory-image-prod
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        supply-chain/verify-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c, c.image.startsWith('__IMAGE_PREFIX__'))
+      message: "only digest-pinned images from the approved production registry path are allowed"

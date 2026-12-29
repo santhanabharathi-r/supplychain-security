@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory · Supply Chain Lab</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Inventory</h1>
+      <p class="sub">A service built, scanned, signed and verified by a supply-chain pipeline</p>
+    </div>
+    <div class="build" id="build" aria-live="polite">loading build info…</div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="add-h">
+      <h2 id="add-h">Add item</h2>
+      <form id="add-form" autocomplete="off">
+        <label>Name
+          <input id="name" name="name" required maxlength="200" placeholder="e.g. widget">
+        </label>
+        <label>Quantity
+          <input id="quantity" name="quantity" type="number" min="0" max="1000000" value="1" required>
+        </label>
+        <button type="submit">Add</button>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="items-h">
+      <h2 id="items-h">Items <span class="count" id="count"></span></h2>
+      <table>
+        <thead>
+          <tr><th>Name</th><th class="num">Quantity</th><th>Updated</th><th><span class="sr">Actions</span></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" class="empty" hidden>No items yet. Add one above.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>API: <code>/v1/items</code></span>
+    <span>Health, readiness and metrics are served on the separate admin port.</span>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
