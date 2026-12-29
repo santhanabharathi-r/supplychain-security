@@ -70,8 +70,9 @@ spec:
         images.containers.map(image,
           verifyAttestationSignatures(image, attestations.provenance, [attestors.slsa_generator])).all(e, e > 0)
       message: "image must carry SLSA provenance signed by the trusted generator"
-    # Field paths follow the SLSA v0.2 predicate; CONFIRM against a real
-    # attestation (see header) before enforcing.
+    # Field paths follow the SLSA v0.2 predicate. Confirmed against the real
+    # attestation of v0.1.2 (docs/evidence/release-v0.1.2.md): the source URI is
+    # git+https://github.com/<owner>/<repo>@refs/tags/v<version>.
     - expression: >-
         images.containers.map(image,
           extractPayload(image, attestations.provenance)).all(p,

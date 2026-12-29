@@ -84,7 +84,9 @@ if [ "${MODE}" = keyless ]; then
     printf '\n## Provenance statement (decoded)\n\n```\n'
     cosign download attestation "${REF}" 2>/dev/null \
       | jq -r 'select(.payload) | .payload' | base64 -d 2>/dev/null \
-      | jq -c 'select(.predicateType | test("slsa.dev/provenance"))' | head -n1 | jq . 2>/dev/null \
+      | jq -c 'select(.predicateType | test("slsa.dev/provenance"))' | head -n1 \
+      | jq 'del(.predicate.invocation.environment.github_event_payload)
+            | .predicate.invocation.environment.github_event_payload = "(omitted here: the full push-event payload, including commit author details, is in the signed attestation)"' 2>/dev/null \
       || echo "(could not decode provenance; run cosign download attestation manually)"
     printf '```\n'
   } >> "${OUT}"

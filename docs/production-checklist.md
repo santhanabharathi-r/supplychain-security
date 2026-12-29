@@ -26,20 +26,21 @@ process on that commit.
 
 ## 2. First release and evidence
 
-- [ ] Push `main`; confirm the `ci` workflow is green.
-- [ ] `git tag v0.1.0 && git push origin v0.1.0`; confirm `release` is green
+- [x] Push `main`; confirm the `ci` workflow is green.
+- [x] `git tag v0.1.2 && git push origin v0.1.2`; confirm `release` is green
       (`build`, `provenance`, `verify`, `promote`).
-- [ ] Capture the proof from the real release:
+- [x] Capture the proof from the real release
+      ([`docs/evidence/release-v0.1.2.md`](evidence/release-v0.1.2.md)):
       ```bash
-      MODE=keyless GITHUB_REPO=<owner>/<repo> RELEASE_TAG=v0.1.0 \
+      MODE=keyless GITHUB_REPO=<owner>/<repo> RELEASE_TAG=v0.1.2 \
       IMAGE=ghcr.io/<owner>/<repo>/inventory-api DIGEST=sha256:<from build job> \
       make evidence
       ```
       The script exits non-zero if any check fails. Commit the file it writes
       under `docs/evidence/` and link it from the README.
-- [ ] Read the decoded provenance in that file and confirm the field paths used
+- [x] Read the decoded provenance in that file and confirm the field paths used
       by `policy/prod/verify-images.yaml.tmpl` (`predicate.invocation.configSource.uri`).
-      Fix the template if the real data differs.
+      Confirmed: they match the real data.
 
 ## 3. Cluster rollout
 

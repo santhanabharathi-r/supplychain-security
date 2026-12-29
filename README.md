@@ -299,7 +299,7 @@ identity comes from.
 | Transparency log | Not used; nothing is published | Public Rekor |
 | Kyverno | Single replica | 3 replicas, see [`deploy/prod/kyverno-values.yaml`](deploy/prod/kyverno-values.yaml) |
 | Policy mode | `Deny` | `Audit`, then `Deny` once release evidence is confirmed |
-| Status | 9 of 9 admission tests pass; verified image deployed by digest | First tagged release pending; evidence is captured to `docs/evidence/` by `make evidence` |
+| Status | 9 of 9 admission tests pass; verified image deployed by digest | `v0.1.2` released: signature, SBOM, SLSA provenance and scan all verified from outside the pipeline ([evidence](docs/evidence/release-v0.1.2.md)) |
 
 Go-live steps and branch-protection settings:
 [`docs/production-checklist.md`](docs/production-checklist.md).
