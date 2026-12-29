@@ -5,9 +5,7 @@ unless it can prove who built it, how it was built, and what is inside it.**
 The checks run twice, in the pipeline and again at cluster admission, and a test
 suite deliberately tries to deploy each kind of bad image to show they are refused.
 
-<!-- Add after pushing to GitHub (replace <you>/<repo>):
-[![ci](https://github.com/<you>/<repo>/actions/workflows/ci.yml/badge.svg)](https://github.com/<you>/<repo>/actions/workflows/ci.yml)
--->
+[![ci](https://github.com/santhanabharathi-r/supplychain-security/actions/workflows/ci.yml/badge.svg)](https://github.com/santhanabharathi-r/supplychain-security/actions/workflows/ci.yml)
 
 ![Architecture: CI pipeline, OCI registry and Kubernetes admission control](docs/images/architecture.png)
 
